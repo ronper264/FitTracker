@@ -1,0 +1,1716 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0b1120" />
+  <title>FitTrack IL - מעקב אימוני כושר בענן</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Heebo', 'Rubik', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              400: '#34d399',
+              500: '#10b981',
+              600: '#059669',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Hebrew Google Font: Heebo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Heebo', system-ui, sans-serif;
+      background-color: #0b1120;
+      color: #f8fafc;
+      overscroll-behavior-y: contain;
+    }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+
+    .fade-in { animation: fadeIn 0.22s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .slide-up { animation: slideUp 0.26s cubic-bezier(0.16, 1, 0.3, 1); }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(100%); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .safe-bottom { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+  <!-- App Container -->
+  <div id="app" class="flex-1 flex flex-col max-w-lg w-full mx-auto bg-slate-950 min-h-screen relative shadow-2xl border-x border-slate-800/40">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/80 px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center text-slate-950 shadow-lg shadow-emerald-500/20 shrink-0">
+          <i data-lucide="dumbbell" class="w-5 h-5 stroke-[2.5]"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-base font-extrabold tracking-tight text-white leading-none">FitTrack <span class="text-emerald-400">IL</span></h1>
+            <!-- Cloud Sync Status Pill -->
+            <span id="cloud-status-pill" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0">
+              <span id="cloud-status-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+              <span id="cloud-status-text">מתחבר...</span>
+            </span>
+          </div>
+          <p id="header-subtitle" class="text-[11px] text-slate-400 font-medium mt-0.5 truncate">תוכנית האימון שלי</p>
+        </div>
+      </div>
+
+      <!-- Active User Switcher Pill -->
+      <button id="user-pill-btn" onclick="openUserSwitcherModal()" class="flex items-center gap-2 bg-slate-900 hover:bg-slate-800 border border-slate-700/80 rounded-full pl-2.5 pr-1.5 py-1 transition active:scale-95 shrink-0">
+        <span id="header-user-avatar" class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white bg-indigo-500">מ</span>
+        <span id="header-user-name" class="text-xs font-semibold text-slate-100 max-w-[78px] truncate">טוען...</span>
+        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+      </button>
+    </header>
+
+    <!-- Rest Timer Floating Banner -->
+    <div id="rest-timer-banner" class="hidden sticky top-[61px] z-20 mx-3 mt-2 bg-gradient-to-r from-cyan-950/95 to-emerald-950/95 backdrop-blur-md border border-cyan-500/40 rounded-2xl p-2.5 flex items-center justify-between shadow-lg">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-cyan-500/20 text-cyan-300 flex items-center justify-center">
+          <i data-lucide="timer" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <p class="text-[11px] text-cyan-200/80 font-medium leading-none">טיימר מנוחה</p>
+          <p id="rest-timer-display" class="text-lg font-extrabold text-white leading-tight tabular-nums">01:30</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1">
+        <button onclick="toggleRestTimerPause()" id="rest-timer-pause-btn" class="p-1.5 rounded-lg bg-slate-900/70 text-cyan-300 border border-cyan-500/30" aria-label="השהה או המשך טיימר">
+          <i data-lucide="pause" class="w-4 h-4"></i>
+        </button>
+        <button onclick="resetRestTimer()" class="p-1.5 rounded-lg bg-slate-900/70 text-cyan-300 border border-cyan-500/30" aria-label="אפס טיימר">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+        </button>
+        <button onclick="stopRestTimer()" class="p-1.5 rounded-lg bg-rose-500/20 text-rose-300 hover:bg-rose-500/30" aria-label="סגור טיימר">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Scrollable Content -->
+    <main id="main-content" class="flex-1 px-4 pt-4 pb-28 overflow-y-auto"></main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 left-0 right-0 z-30 max-w-lg mx-auto bg-slate-950/90 backdrop-blur-xl border-t border-slate-800/90 px-2 pt-2 safe-bottom">
+      <div class="grid grid-cols-4 gap-1">
+        <button onclick="switchTab('workout')" data-tab="workout" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition active:scale-95 relative">
+          <i data-lucide="play-circle" class="w-5 h-5 mb-0.5"></i>
+          <span class="text-[11px] font-semibold">אימון</span>
+          <span id="active-workout-dot" class="hidden absolute top-1.5 right-[28%] w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        </button>
+        <button onclick="switchTab('plan')" data-tab="plan" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition active:scale-95">
+          <i data-lucide="clipboard-list" class="w-5 h-5 mb-0.5"></i>
+          <span class="text-[11px] font-semibold">תוכנית</span>
+        </button>
+        <button onclick="switchTab('history')" data-tab="history" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition active:scale-95">
+          <i data-lucide="history" class="w-5 h-5 mb-0.5"></i>
+          <span class="text-[11px] font-semibold">היסטוריה</span>
+        </button>
+        <button onclick="switchTab('users')" data-tab="users" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition active:scale-95">
+          <i data-lucide="users" class="w-5 h-5 mb-0.5"></i>
+          <span class="text-[11px] font-semibold">משתמשים</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Modal Root -->
+    <div id="modal-root" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm"></div>
+  </div>
+
+  <!-- Firebase v10 Modular SDK + App Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      deleteDoc,
+      onSnapshot,
+      collection
+    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. Standalone Firebase Configuration (fittracker-ec6ea)
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyDKBqHjvqs7-b8PZV9XI8i9DyywTr1TG6E",
+      authDomain: "fittracker-ec6ea.firebaseapp.com",
+      projectId: "fittracker-ec6ea",
+      storageBucket: "fittracker-ec6ea.firebasestorage.app",
+      messagingSenderId: "158483541827",
+      appId: "1:158483541827:web:4b1c2efd82f1ed5c6349f6"
+    };
+
+    let app = null;
+    let db = null;
+
+    // Real-time listeners
+    let unsubUsers = null;
+    let unsubHistory = null;
+
+    // Direct shared Firestore collections
+    const USERS_COL_NAME = 'users';
+    const HISTORY_COL_NAME = 'history';
+
+    function usersCollectionRef() {
+      return collection(db, USERS_COL_NAME);
+    }
+    function userDocRef(userId) {
+      return doc(db, USERS_COL_NAME, userId);
+    }
+    function historyCollectionRef() {
+      return collection(db, HISTORY_COL_NAME);
+    }
+    function historyDocRef(entryId) {
+      return doc(db, HISTORY_COL_NAME, entryId);
+    }
+
+    // =========================================================================
+    // 2. App State
+    // =========================================================================
+    const AVATAR_COLORS = [
+      '#10b981', '#06b6d4', '#6366f1', '#ec4899', '#f59e0b', '#8b5cf6', '#ef4444'
+    ];
+
+    const state = {
+      activeUserId: null,
+      users: [],
+      history: [],
+      activeWorkout: null,
+      cloudStatus: 'connecting', // 'connecting' | 'connected' | 'syncing' | 'error'
+      cloudError: ''
+    };
+
+    let currentTab = 'plan';
+    let restTimerInterval = null;
+    let restTimerSeconds = 0;
+    let restTimerInitial = 90;
+    let restTimerPaused = false;
+
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function setCloudStatus(status, textOverride = '') {
+      state.cloudStatus = status;
+      const pill = document.getElementById('cloud-status-pill');
+      const dot = document.getElementById('cloud-status-dot');
+      const text = document.getElementById('cloud-status-text');
+      if (!pill || !dot || !text) return;
+
+      if (status === 'connected') {
+        pill.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+        text.textContent = textOverride || 'מסונכרן';
+      } else if (status === 'syncing') {
+        pill.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 shrink-0';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping';
+        text.textContent = textOverride || 'מסנכרן...';
+      } else if (status === 'error') {
+        pill.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30 shrink-0';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-400';
+        text.textContent = textOverride || 'שגיאה';
+      } else {
+        pill.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
+        text.textContent = textOverride || 'מתחבר...';
+      }
+    }
+
+    function formatFirestoreError(error) {
+      const code = error?.code || '';
+      if (code === 'permission-denied') {
+        return 'אין הרשאת גישה ל-Firestore (וודא שהחוקים ב-Test Mode)';
+      }
+      if (code === 'not-found') {
+        return 'מסד הנתונים Firestore עדיין לא נוצר בפרויקט';
+      }
+      if (code === 'unavailable') {
+        return 'אין חיבור רשת ל-Firebase';
+      }
+      return error?.message || 'שגיאת חיבור לענן';
+    }
+
+    // =========================================================================
+    // 3. Firestore Real-Time Subscriptions & CRUD
+    // =========================================================================
+    function initFirebaseAndSync() {
+      try {
+        setCloudStatus('connecting');
+        app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        subscribeToWorkspace();
+      } catch (err) {
+        console.error('Firebase init error:', err);
+        state.cloudError = formatFirestoreError(err);
+        setCloudStatus('error', 'שגיאה');
+        showToast(state.cloudError, 'error');
+        render();
+      }
+    }
+
+    function subscribeToWorkspace() {
+      if (!db) return;
+      if (unsubUsers) unsubUsers();
+      if (unsubHistory) unsubHistory();
+
+      // Users real-time listener
+      unsubUsers = onSnapshot(
+        usersCollectionRef(),
+        (snapshot) => {
+          state.cloudError = '';
+          const list = [];
+          snapshot.forEach((docSnap) => {
+            const data = docSnap.data();
+            list.push({ id: docSnap.id, ...data });
+          });
+          list.sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
+          state.users = list;
+
+          if (!state.activeUserId || !state.users.some(u => u.id === state.activeUserId)) {
+            state.activeUserId = state.users[0]?.id || null;
+          }
+
+          // Seed a default user once if workspace is completely empty
+          if (state.users.length === 0 && !snapshot.metadata.fromCache) {
+            seedDefaultUserIfEmpty();
+          }
+
+          setCloudStatus('connected');
+          render();
+        },
+        (error) => {
+          console.error('Users snapshot error:', error);
+          state.cloudError = formatFirestoreError(error);
+          setCloudStatus('error', 'שגיאה');
+          showToast(state.cloudError, 'error');
+          render();
+        }
+      );
+
+      // History real-time listener
+      unsubHistory = onSnapshot(
+        historyCollectionRef(),
+        (snapshot) => {
+          const list = [];
+          snapshot.forEach((docSnap) => {
+            list.push({ id: docSnap.id, ...docSnap.data() });
+          });
+          list.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+          state.history = list;
+          setCloudStatus('connected');
+          render();
+        },
+        (error) => {
+          console.error('History snapshot error:', error);
+          state.cloudError = formatFirestoreError(error);
+          setCloudStatus('error', 'שגיאה');
+        }
+      );
+    }
+
+    let seedingLock = false;
+    async function seedDefaultUserIfEmpty() {
+      if (seedingLock || !db) return;
+      seedingLock = true;
+      const defaultUserId = 'usr_default_main';
+      const defaultUser = {
+        name: 'מתאמן ראשי',
+        email: '',
+        goal: '',
+        color: '#6366f1',
+        createdAt: new Date().toISOString(),
+        machines: [
+          {
+            id: uid('mac'),
+            name: 'לחיצת רגליים (Leg Press)',
+            notes: 'רגליים ברוחב כתפיים, ירידה מבוקרת',
+            photo: null,
+            sets: [
+              { reps: 12, weight: 80 },
+              { reps: 10, weight: 100 },
+              { reps: 8, weight: 120 }
+            ]
+          },
+          {
+            id: uid('mac'),
+            name: 'לחיצת חזה במכונה',
+            notes: 'כתפיים משוכות לאחור',
+            photo: null,
+            sets: [
+              { reps: 12, weight: 40 },
+              { reps: 10, weight: 45 },
+              { reps: 10, weight: 45 }
+            ]
+          }
+        ]
+      };
+      try {
+        await setDoc(userDocRef(defaultUserId), defaultUser);
+      } catch (e) {
+        console.warn('Seed user failed:', e);
+        state.cloudError = formatFirestoreError(e);
+        setCloudStatus('error', 'שגיאה');
+      } finally {
+        seedingLock = false;
+      }
+    }
+
+    async function saveUserToCloud(userObj) {
+      if (!db) return false;
+      try {
+        setCloudStatus('syncing');
+        const { id, ...payload } = userObj;
+        await setDoc(userDocRef(id), payload);
+        setCloudStatus('connected');
+        return true;
+      } catch (e) {
+        console.error('Save user failed:', e);
+        state.cloudError = formatFirestoreError(e);
+        setCloudStatus('error', 'שגיאה');
+        showToast(state.cloudError, 'error');
+        return false;
+      }
+    }
+
+    async function deleteUserFromCloud(userId) {
+      if (!db) return false;
+      try {
+        setCloudStatus('syncing');
+        await deleteDoc(userDocRef(userId));
+        const related = state.history.filter(h => h.userId === userId);
+        await Promise.all(related.map(h => deleteDoc(historyDocRef(h.id))));
+        setCloudStatus('connected');
+        return true;
+      } catch (e) {
+        console.error('Delete user failed:', e);
+        state.cloudError = formatFirestoreError(e);
+        setCloudStatus('error', 'שגיאה');
+        showToast(state.cloudError, 'error');
+        return false;
+      }
+    }
+
+    async function saveHistoryEntryToCloud(entry) {
+      if (!db) return false;
+      try {
+        setCloudStatus('syncing');
+        const { id, ...payload } = entry;
+        await setDoc(historyDocRef(id), payload);
+        setCloudStatus('connected');
+        return true;
+      } catch (e) {
+        console.error('Save history failed:', e);
+        state.cloudError = formatFirestoreError(e);
+        setCloudStatus('error', 'שגיאה');
+        showToast(state.cloudError, 'error');
+        return false;
+      }
+    }
+
+    async function deleteHistoryEntryFromCloud(entryId) {
+      if (!db) return false;
+      try {
+        setCloudStatus('syncing');
+        await deleteDoc(historyDocRef(entryId));
+        setCloudStatus('connected');
+        return true;
+      } catch (e) {
+        console.error('Delete history failed:', e);
+        state.cloudError = formatFirestoreError(e);
+        setCloudStatus('error', 'שגיאה');
+        showToast(state.cloudError, 'error');
+        return false;
+      }
+    }
+
+    // =========================================================================
+    // 4. Helpers
+    // =========================================================================
+    function getActiveUser() {
+      if (!state.users.length) return null;
+      return state.users.find(u => u.id === state.activeUserId) || state.users[0];
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatDateHe(isoString) {
+      const d = new Date(isoString);
+      return d.toLocaleDateString('he-IL', {
+        weekday: 'short',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+      });
+    }
+
+    function formatTimeHe(isoString) {
+      const d = new Date(isoString);
+      return d.toLocaleTimeString('he-IL', {
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function calcVolume(items) {
+      let total = 0;
+      (items || []).forEach(item => {
+        (item.sets || []).forEach(s => {
+          if (s.done !== false) {
+            total += (Number(s.reps) || 0) * (Number(s.weight) || 0);
+          }
+        });
+      });
+      return Math.round(total);
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-950/95 border-rose-500/60 text-rose-100'
+        : type === 'info'
+          ? 'bg-slate-900/95 border-cyan-500/50 text-cyan-100'
+          : 'bg-emerald-950/95 border-emerald-500/60 text-emerald-100';
+      const iconName = type === 'error' ? 'alert-circle' : type === 'info' ? 'info' : 'check-circle-2';
+
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border shadow-xl text-sm font-semibold fade-in ${colors}`;
+      toast.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      lucide.createIcons({ nodes: [toast] });
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-8px)';
+        toast.style.transition = 'all 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 3200);
+    }
+
+    // Compress uploaded image so Base64 fits safely inside Firestore 1MB doc limit
+    function compressImage(file, maxSize = 500, quality = 0.65) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('שגיאה בקריאת הקובץ'));
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('קובץ התמונה אינו תקין'));
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let { width, height } = img;
+            if (width > height && width > maxSize) {
+              height = Math.round((height * maxSize) / width);
+              width = maxSize;
+            } else if (height > maxSize) {
+              width = Math.round((width * maxSize) / height);
+              height = maxSize;
+            }
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function copyTextToClipboard(text, successMsg = 'הקישור הועתק ללוח') {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (e) {
+        showToast('לא ניתן להעתיק אוטומטית', 'error');
+      } finally {
+        textarea.remove();
+      }
+    }
+
+    // =========================================================================
+    // 5. Rest Timer (Start, Pause, Reset, Stop)
+    // =========================================================================
+    function startRestTimer(seconds) {
+      clearInterval(restTimerInterval);
+      restTimerInitial = seconds;
+      restTimerSeconds = seconds;
+      restTimerPaused = false;
+      document.getElementById('rest-timer-banner').classList.remove('hidden');
+      updateRestTimerDisplay();
+      updatePauseBtnIcon();
+      restTimerInterval = setInterval(tickRestTimer, 1000);
+    }
+
+    function tickRestTimer() {
+      if (restTimerPaused) return;
+      restTimerSeconds--;
+      if (restTimerSeconds <= 0) {
+        stopRestTimer();
+        showToast('זמן המנוחה הסתיים! בהצלחה בסט הבא 💪', 'info');
+        if (navigator.vibrate) navigator.vibrate([150, 80, 150]);
+        return;
+      }
+      updateRestTimerDisplay();
+    }
+
+    function toggleRestTimerPause() {
+      restTimerPaused = !restTimerPaused;
+      updatePauseBtnIcon();
+    }
+
+    function updatePauseBtnIcon() {
+      const btn = document.getElementById('rest-timer-pause-btn');
+      if (!btn) return;
+      btn.innerHTML = `<i data-lucide="${restTimerPaused ? 'play' : 'pause'}" class="w-4 h-4"></i>`;
+      lucide.createIcons({ nodes: [btn] });
+    }
+
+    function resetRestTimer() {
+      restTimerSeconds = restTimerInitial;
+      restTimerPaused = false;
+      updateRestTimerDisplay();
+      updatePauseBtnIcon();
+    }
+
+    function updateRestTimerDisplay() {
+      const m = String(Math.floor(restTimerSeconds / 60)).padStart(2, '0');
+      const s = String(restTimerSeconds % 60).padStart(2, '0');
+      const el = document.getElementById('rest-timer-display');
+      if (el) el.textContent = `${m}:${s}`;
+    }
+
+    function stopRestTimer() {
+      clearInterval(restTimerInterval);
+      restTimerInterval = null;
+      restTimerPaused = false;
+      document.getElementById('rest-timer-banner').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 6. Modal System
+    // =========================================================================
+    function showModal(html, onClose = null) {
+      const root = document.getElementById('modal-root');
+      root.innerHTML = html;
+      root.classList.remove('hidden');
+      root.onclick = (e) => {
+        if (e.target === root) {
+          closeModal();
+          if (onClose) onClose();
+        }
+      };
+      lucide.createIcons({ nodes: [root] });
+    }
+
+    function closeModal() {
+      const root = document.getElementById('modal-root');
+      root.classList.add('hidden');
+      root.innerHTML = '';
+    }
+
+    function showConfirmModal({ title, message, confirmText = 'אישור', danger = true, onConfirm }) {
+      showModal(`
+        <div class="w-full max-w-sm bg-slate-900 border border-slate-700/80 rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl slide-up mx-auto">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-2xl ${danger ? 'bg-rose-500/15 text-rose-400' : 'bg-emerald-500/15 text-emerald-400'} flex items-center justify-center shrink-0">
+              <i data-lucide="${danger ? 'trash-2' : 'help-circle'}" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-white">${escapeHtml(title)}</h3>
+              <p class="text-sm text-slate-300 mt-1 leading-relaxed">${escapeHtml(message)}</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 mt-5">
+            <button onclick="closeModal()" class="py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-bold transition">ביטול</button>
+            <button id="confirm-modal-ok" class="py-3 rounded-2xl ${danger ? 'bg-rose-600 hover:bg-rose-500' : 'bg-emerald-600 hover:bg-emerald-500'} text-white text-sm font-bold transition">${escapeHtml(confirmText)}</button>
+          </div>
+        </div>
+      `);
+      document.getElementById('confirm-modal-ok').onclick = () => {
+        closeModal();
+        if (onConfirm) onConfirm();
+      };
+    }
+
+    // =========================================================================
+    // 7. Header & Navigation Rendering
+    // =========================================================================
+    function updateHeader() {
+      const user = getActiveUser();
+      const avatar = document.getElementById('header-user-avatar');
+      const nameEl = document.getElementById('header-user-name');
+      const subtitle = document.getElementById('header-subtitle');
+
+      if (user) {
+        avatar.style.backgroundColor = user.color || '#6366f1';
+        avatar.textContent = (user.name || 'מ').trim().charAt(0);
+        nameEl.textContent = user.name;
+      } else {
+        avatar.style.backgroundColor = '#475569';
+        avatar.textContent = '?';
+        nameEl.textContent = 'בחר משתמש';
+      }
+
+      const titles = {
+        plan: 'תוכנית אימון מסונכרנת בענן',
+        workout: 'תיעוד אימון פעיל בענן',
+        history: 'היסטוריית אימונים מסונכרנת',
+        users: 'ניהול משתמשים, ענן וגיבוי'
+      };
+      subtitle.textContent = titles[currentTab] || '';
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === currentTab;
+        btn.classList.toggle('text-emerald-400', isActive);
+        btn.classList.toggle('bg-emerald-500/10', isActive);
+        btn.classList.toggle('text-slate-400', !isActive);
+      });
+
+      const dot = document.getElementById('active-workout-dot');
+      if (state.activeWorkout && user && state.activeWorkout.userId === user.id) {
+        dot.classList.remove('hidden');
+      } else {
+        dot.classList.add('hidden');
+      }
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      render();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function renderCloudErrorBanner() {
+      if (!state.cloudError) return '';
+      return `
+        <div class="mb-4 bg-rose-950/60 border border-rose-500/40 rounded-2xl p-3.5 text-xs text-rose-100 fade-in">
+          <div class="flex items-start gap-2.5">
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-400 shrink-0 mt-0.5"></i>
+            <div>
+              <p class="font-bold text-rose-200">בעיית חיבור ל-Firestore</p>
+              <p class="mt-0.5 leading-relaxed">${escapeHtml(state.cloudError)}</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      updateHeader();
+      const main = document.getElementById('main-content');
+      const banner = renderCloudErrorBanner();
+      if (currentTab === 'plan') main.innerHTML = banner + renderPlanTab();
+      else if (currentTab === 'workout') main.innerHTML = banner + renderWorkoutTab();
+      else if (currentTab === 'history') main.innerHTML = banner + renderHistoryTab();
+      else if (currentTab === 'users') main.innerHTML = banner + renderUsersTab();
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 8. TAB 1: Workout Plan (תוכנית אימון)
+    // =========================================================================
+    function renderPlanTab() {
+      const user = getActiveUser();
+      if (!user) {
+        return `
+          <div class="text-center py-16 fade-in">
+            <div class="w-14 h-14 rounded-2xl bg-slate-900 border border-slate-800 text-cyan-400 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="cloud" class="w-7 h-7"></i>
+            </div>
+            <p class="text-slate-300 font-bold mb-1">${state.cloudStatus === 'connecting' ? 'טוען נתונים מהענן...' : 'אין עדיין משתמשים במאגר'}</p>
+            <p class="text-xs text-slate-400 mb-4">הנתונים מסונכרנים אוטומטית בזמן אמת ב-Firestore</p>
+            <button onclick="openUserModal()" class="px-5 py-3 rounded-2xl bg-emerald-500 text-slate-950 font-bold">הוסף משתמש ראשון</button>
+          </div>
+        `;
+      }
+
+      const machines = user.machines || [];
+      const userHistoryCount = (state.history || []).filter(h => h.userId === user.id).length;
+
+      const heroCard = `
+        <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950/60 border border-slate-800 rounded-3xl p-4 mb-4 shadow-lg fade-in">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full">
+                <i data-lucide="sparkles" class="w-3 h-3"></i> שלום, ${escapeHtml(user.name)}
+              </span>
+              <h2 class="text-xl font-black text-white mt-2">תוכנית האימון שלך</h2>
+              <p class="text-xs text-slate-400 mt-0.5">${machines.length} מכשירים • ${userHistoryCount} אימונים בענן</p>
+            </div>
+            <button onclick="startWorkout()" class="shrink-0 flex flex-col items-center justify-center w-20 h-20 rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-500 text-slate-950 shadow-lg shadow-emerald-500/25 active:scale-95 transition">
+              <i data-lucide="play" class="w-6 h-6 fill-slate-950"></i>
+              <span class="text-xs font-extrabold mt-0.5">התחל</span>
+            </button>
+          </div>
+        </div>
+      `;
+
+      const actionBar = `
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-slate-300">מכשירים ותרגילים (${machines.length})</h3>
+          <button onclick="openMachineModal()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition active:scale-95 shadow-md shadow-emerald-500/20">
+            <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i> הוסף מכשיר
+          </button>
+        </div>
+      `;
+
+      if (!machines.length) {
+        return heroCard + actionBar + `
+          <div class="border-2 border-dashed border-slate-800 rounded-3xl p-8 text-center fade-in">
+            <div class="w-14 h-14 rounded-2xl bg-slate-900 border border-slate-800 text-emerald-400 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="dumbbell" class="w-7 h-7"></i>
+            </div>
+            <h4 class="text-base font-bold text-white">עדיין לא הוספת מכשירים</h4>
+            <p class="text-xs text-slate-400 mt-1 max-w-xs mx-auto">הוסף את המכשירים שלך עם תמונה, מספר סטים, חזרות ומשקל. הכל יסתנכרן בענן אוטומטית.</p>
+            <button onclick="openMachineModal()" class="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-500 text-slate-950 text-sm font-extrabold">
+              <i data-lucide="plus" class="w-4 h-4"></i> הוסף מכשיר ראשון
+            </button>
+          </div>
+        `;
+      }
+
+      const cards = machines.map(m => {
+        const setsHtml = (m.sets || []).map((s, idx) => `
+          <div class="flex items-center justify-between bg-slate-950/60 border border-slate-800/80 rounded-xl px-2.5 py-1.5 text-xs">
+            <span class="text-slate-400 font-semibold">סט ${idx + 1}</span>
+            <span class="font-bold text-white">${s.reps} חזרות</span>
+            <span class="font-bold text-cyan-400">${s.weight} ק"ג</span>
+          </div>
+        `).join('');
+
+        return `
+          <div class="bg-slate-900 border border-slate-800/90 rounded-3xl p-3.5 mb-3 shadow-sm fade-in">
+            <div class="flex gap-3">
+              ${m.photo ? `
+                <button onclick="openPhotoPreview('${m.id}')" class="w-20 h-20 rounded-2xl overflow-hidden shrink-0 border border-slate-700/80 bg-slate-950">
+                  <img src="${m.photo}" alt="${escapeHtml(m.name)}" class="w-full h-full object-cover" />
+                </button>
+              ` : `
+                <div class="w-20 h-20 rounded-2xl shrink-0 bg-slate-950 border border-slate-800 flex flex-col items-center justify-center text-slate-600">
+                  <i data-lucide="image" class="w-6 h-6"></i>
+                  <span class="text-[10px] mt-1">ללא תמונה</span>
+                </div>
+              `}
+              <div class="flex-1 min-w-0">
+                <div class="flex items-start justify-between gap-2">
+                  <h4 class="text-base font-bold text-white leading-snug truncate">${escapeHtml(m.name)}</h4>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button onclick="openMachineModal('${m.id}')" class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300" aria-label="ערוך מכשיר">
+                      <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button onclick="confirmDeleteMachine('${m.id}')" class="p-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400" aria-label="הסר מכשיר">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+                ${m.notes ? `<p class="text-[11px] text-slate-400 mt-0.5 line-clamp-2">${escapeHtml(m.notes)}</p>` : ''}
+                <div class="mt-2 inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-lg">
+                  ${(m.sets || []).length} סטים מוגדרים
+                </div>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mt-3">
+              ${setsHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return heroCard + actionBar + cards;
+    }
+
+    function openPhotoPreview(machineId) {
+      const user = getActiveUser();
+      const machine = user?.machines?.find(m => m.id === machineId);
+      if (!machine || !machine.photo) return;
+      showModal(`
+        <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-3xl p-3 mx-3 slide-up">
+          <div class="flex items-center justify-between px-1 pb-2">
+            <h3 class="text-sm font-bold text-white">${escapeHtml(machine.name)}</h3>
+            <button onclick="closeModal()" class="p-1.5 rounded-xl bg-slate-800 text-slate-300"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <img src="${machine.photo}" class="w-full max-h-[65vh] object-contain rounded-2xl bg-slate-950" />
+        </div>
+      `);
+    }
+
+    // Machine Add/Edit Modal
+    let modalMachinePhoto = null;
+    let modalMachineSets = [];
+
+    function openMachineModal(machineId = null) {
+      const user = getActiveUser();
+      if (!user) return;
+      const existing = machineId ? (user.machines || []).find(m => m.id === machineId) : null;
+
+      modalMachinePhoto = existing ? existing.photo : null;
+      modalMachineSets = existing && existing.sets?.length
+        ? existing.sets.map(s => ({ reps: s.reps, weight: s.weight }))
+        : [
+            { reps: 12, weight: 20 },
+            { reps: 10, weight: 20 },
+            { reps: 10, weight: 20 }
+          ];
+
+      showModal(`
+        <div class="w-full max-w-lg bg-slate-900 border border-slate-700/80 rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto shadow-2xl slide-up">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-extrabold text-white">${existing ? 'עריכת מכשיר' : 'הוספת מכשיר חדש'}</h3>
+            <button onclick="closeModal()" class="p-2 rounded-xl bg-slate-800 text-slate-300"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1.5">שם המכשיר / התרגיל *</label>
+              <input id="m-name" type="text" value="${escapeHtml(existing?.name || '')}" placeholder="למשל: לחיצת כתפיים, סקוואט..." class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1.5">קבוצת שריר / הערות (אופציונלי)</label>
+              <input id="m-notes" type="text" value="${escapeHtml(existing?.notes || '')}" placeholder="למשל: גובה מושב 4, אחיזה רחבה" class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1.5">תמונת המכשיר (דחיסה אוטומטית לענן)</label>
+              <div id="m-photo-preview-wrap" class="mb-2"></div>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="cursor-pointer flex items-center justify-center gap-2 py-2.5 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-white transition">
+                  <i data-lucide="camera" class="w-4 h-4 text-emerald-400"></i> צלם עכשיו
+                  <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleMachinePhotoInput(event)" />
+                </label>
+                <label class="cursor-pointer flex items-center justify-center gap-2 py-2.5 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-white transition">
+                  <i data-lucide="image-plus" class="w-4 h-4 text-cyan-400"></i> מהגלריה
+                  <input type="file" accept="image/*" class="hidden" onchange="handleMachinePhotoInput(event)" />
+                </label>
+              </div>
+            </div>
+
+            <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-3.5">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-bold text-slate-200">מספר סטים: <span id="m-sets-count" class="text-emerald-400 font-black">${modalMachineSets.length}</span></span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="adjustModalSets(-1)" class="w-8 h-8 rounded-xl bg-slate-800 text-white font-bold flex items-center justify-center">-</button>
+                  <button type="button" onclick="adjustModalSets(1)" class="w-8 h-8 rounded-xl bg-emerald-500 text-slate-950 font-bold flex items-center justify-center">+</button>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[11px] text-slate-400">הגדרת חזרות ומשקל לכל סט:</span>
+                <button type="button" onclick="applyFirstSetToAll()" class="text-[11px] font-bold text-cyan-400 hover:underline">החל סט 1 על הכל</button>
+              </div>
+
+              <div id="m-sets-list" class="space-y-2"></div>
+            </div>
+
+            <button type="button" onclick="saveMachineModal('${existing ? existing.id : ''}')" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 text-sm font-black shadow-lg shadow-emerald-500/20 active:scale-[0.98] transition">
+              ${existing ? 'שמור שינויים בענן' : 'הוסף לתוכנית בענן'}
+            </button>
+          </div>
+        </div>
+      `);
+
+      renderModalPhotoPreview();
+      renderModalSetsList();
+    }
+
+    function renderModalPhotoPreview() {
+      const wrap = document.getElementById('m-photo-preview-wrap');
+      if (!wrap) return;
+      if (modalMachinePhoto) {
+        wrap.innerHTML = `
+          <div class="relative rounded-2xl overflow-hidden border border-slate-700 bg-slate-950 h-40">
+            <img src="${modalMachinePhoto}" class="w-full h-full object-cover" />
+            <button type="button" onclick="modalMachinePhoto=null; renderModalPhotoPreview();" class="absolute top-2 left-2 bg-rose-600/90 text-white p-1.5 rounded-xl shadow-lg">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        `;
+        lucide.createIcons({ nodes: [wrap] });
+      } else {
+        wrap.innerHTML = '';
+      }
+    }
+
+    async function handleMachinePhotoInput(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        showToast('דוחס תמונה לענן...', 'info');
+        modalMachinePhoto = await compressImage(file, 500, 0.65);
+        renderModalPhotoPreview();
+        showToast('התמונה מוכנה לשמירה');
+      } catch (e) {
+        showToast('לא ניתן לטעון את התמונה', 'error');
+      }
+    }
+
+    function adjustModalSets(delta) {
+      if (delta > 0 && modalMachineSets.length < 15) {
+        const last = modalMachineSets[modalMachineSets.length - 1] || { reps: 10, weight: 20 };
+        modalMachineSets.push({ reps: last.reps, weight: last.weight });
+      } else if (delta < 0 && modalMachineSets.length > 1) {
+        modalMachineSets.pop();
+      }
+      renderModalSetsList();
+    }
+
+    function applyFirstSetToAll() {
+      if (!modalMachineSets.length) return;
+      const first = modalMachineSets[0];
+      modalMachineSets = modalMachineSets.map(() => ({ reps: first.reps, weight: first.weight }));
+      renderModalSetsList();
+      showToast('ערכי סט 1 הוחלו על כל הסטים', 'info');
+    }
+
+    function renderModalSetsList() {
+      const countEl = document.getElementById('m-sets-count');
+      const list = document.getElementById('m-sets-list');
+      if (!list) return;
+      if (countEl) countEl.textContent = modalMachineSets.length;
+
+      list.innerHTML = modalMachineSets.map((s, idx) => `
+        <div class="grid grid-cols-[44px_1fr_1fr] gap-2 items-center">
+          <span class="text-xs font-bold text-slate-400 text-center">סט ${idx + 1}</span>
+          <div class="relative">
+            <input type="number" min="0" value="${s.reps}" oninput="modalMachineSets[${idx}].reps = Number(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-sm text-white font-bold text-center focus:outline-none focus:border-emerald-500" />
+            <span class="text-[10px] text-slate-500 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none">חז׳</span>
+          </div>
+          <div class="relative">
+            <input type="number" min="0" step="0.5" value="${s.weight}" oninput="modalMachineSets[${idx}].weight = Number(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-sm text-cyan-400 font-bold text-center focus:outline-none focus:border-cyan-500" />
+            <span class="text-[10px] text-slate-500 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none">ק"ג</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function saveMachineModal(existingId) {
+      const user = getActiveUser();
+      if (!user) return;
+      const name = document.getElementById('m-name').value.trim();
+      const notes = document.getElementById('m-notes').value.trim();
+      if (!name) {
+        showToast('אנא הזן שם מכשיר או תרגיל', 'error');
+        return;
+      }
+
+      const updatedMachines = [...(user.machines || [])];
+      if (existingId) {
+        const idx = updatedMachines.findIndex(m => m.id === existingId);
+        if (idx !== -1) {
+          updatedMachines[idx] = {
+            ...updatedMachines[idx],
+            name,
+            notes,
+            photo: modalMachinePhoto,
+            sets: modalMachineSets.map(s => ({ reps: Number(s.reps) || 0, weight: Number(s.weight) || 0 }))
+          };
+        }
+      } else {
+        updatedMachines.push({
+          id: uid('mac'),
+          name,
+          notes,
+          photo: modalMachinePhoto,
+          sets: modalMachineSets.map(s => ({ reps: Number(s.reps) || 0, weight: Number(s.weight) || 0 }))
+        });
+      }
+
+      const ok = await saveUserToCloud({ ...user, machines: updatedMachines });
+      if (ok) {
+        closeModal();
+        showToast(existingId ? 'המכשיר עודכן וסונכרן בענן' : 'המכשיר נוסף וסונכרן בענן');
+      }
+    }
+
+    function confirmDeleteMachine(machineId) {
+      const user = getActiveUser();
+      const m = (user?.machines || []).find(x => x.id === machineId);
+      if (!m) return;
+      showConfirmModal({
+        title: 'הסרת מכשיר מהתוכנית',
+        message: `האם להסיר את "${m.name}" מתוכנית האימון של ${user.name}? ההיסטוריה הקודמת לא תימחק.`,
+        confirmText: 'הסר',
+        onConfirm: async () => {
+          const updatedMachines = (user.machines || []).filter(x => x.id !== machineId);
+          const ok = await saveUserToCloud({ ...user, machines: updatedMachines });
+          if (ok) showToast('המכשיר הוסר מהתוכנית בענן');
+        }
+      });
+    }
+
+    // =========================================================================
+    // 9. TAB 2: Active Workout (אימון)
+    // =========================================================================
+    function startWorkout() {
+      const user = getActiveUser();
+      if (!user) return;
+      if (!user.machines || !user.machines.length) {
+        showToast('הוסף לפחות מכשיר אחד לתוכנית לפני תחילת אימון', 'error');
+        switchTab('plan');
+        return;
+      }
+
+      if (state.activeWorkout && state.activeWorkout.userId === user.id) {
+        switchTab('workout');
+        return;
+      }
+
+      state.activeWorkout = {
+        userId: user.id,
+        startedAt: new Date().toISOString(),
+        items: user.machines.map(m => ({
+          machineId: m.id,
+          name: m.name,
+          photo: m.photo || null,
+          sets: (m.sets || []).map(s => ({
+            reps: s.reps,
+            weight: s.weight,
+            done: false
+          }))
+        }))
+      };
+      showToast('האימון התחיל! בהצלחה 💪');
+      switchTab('workout');
+    }
+
+    function renderWorkoutTab() {
+      const user = getActiveUser();
+      if (!user) return '';
+
+      const aw = state.activeWorkout;
+      if (!aw || aw.userId !== user.id) {
+        return `
+          <div class="bg-slate-900 border border-slate-800 rounded-3xl p-8 text-center mt-6 fade-in">
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-cyan-500/20 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto mb-4">
+              <i data-lucide="play" class="w-8 h-8 fill-emerald-400"></i>
+            </div>
+            <h2 class="text-xl font-black text-white">מוכנים לאימון?</h2>
+            <p class="text-sm text-slate-400 mt-1.5 max-w-xs mx-auto">בלחיצה על התחל יטענו כל המכשירים, הסטים והמשקלים שהגדרת עבור ${escapeHtml(user.name)}.</p>
+            <button onclick="startWorkout()" class="mt-6 w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 font-black text-sm shadow-lg shadow-emerald-500/25 active:scale-95 transition">
+              התחל אימון חדש
+            </button>
+          </div>
+        `;
+      }
+
+      const totalSets = aw.items.reduce((acc, it) => acc + it.sets.length, 0);
+      const doneSets = aw.items.reduce((acc, it) => acc + it.sets.filter(s => s.done).length, 0);
+      const progressPct = totalSets ? Math.round((doneSets / totalSets) * 100) : 0;
+
+      const headerCard = `
+        <div class="bg-gradient-to-br from-emerald-950/70 to-slate-900 border border-emerald-500/30 rounded-3xl p-4 mb-4 fade-in">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[11px] font-bold text-emerald-400">אימון פעיל • התחיל ב-${formatTimeHe(aw.startedAt)}</span>
+              <h2 class="text-lg font-black text-white mt-0.5">${doneSets} מתוך ${totalSets} סטים הושלמו</h2>
+            </div>
+            <span class="text-2xl font-black text-emerald-400 tabular-nums">${progressPct}%</span>
+          </div>
+          <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden mt-3">
+            <div class="h-full bg-gradient-to-r from-emerald-400 to-cyan-400 transition-all duration-300" style="width:${progressPct}%"></div>
+          </div>
+          <div class="flex items-center justify-between mt-3 pt-3 border-t border-slate-800/80 gap-2">
+            <span class="text-[11px] text-slate-400 font-semibold">טיימר מנוחה מהיר:</span>
+            <div class="flex items-center gap-1.5">
+              <button onclick="startRestTimer(60)" class="px-2.5 py-1 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-cyan-300">60ש</button>
+              <button onclick="startRestTimer(90)" class="px-2.5 py-1 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-cyan-300">90ש</button>
+              <button onclick="startRestTimer(120)" class="px-2.5 py-1 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-cyan-300">120ש</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const itemsHtml = aw.items.map((item, iIdx) => {
+        const setsRows = item.sets.map((s, sIdx) => `
+          <div class="grid grid-cols-[40px_1fr_1fr_44px] gap-2 items-center p-2 rounded-2xl border transition ${s.done ? 'bg-emerald-500/10 border-emerald-500/40' : 'bg-slate-950/60 border-slate-800'}">
+            <span class="text-xs font-bold text-slate-400 text-center">#${sIdx + 1}</span>
+            <div class="relative">
+              <input type="number" min="0" value="${s.reps}" onchange="updateActiveSet(${iIdx}, ${sIdx}, 'reps', this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-xl py-1.5 px-2 text-sm font-bold text-white text-center focus:outline-none focus:border-emerald-500" />
+              <span class="text-[10px] text-slate-500 absolute left-1.5 top-1/2 -translate-y-1/2 pointer-events-none">חז׳</span>
+            </div>
+            <div class="relative">
+              <input type="number" min="0" step="0.5" value="${s.weight}" onchange="updateActiveSet(${iIdx}, ${sIdx}, 'weight', this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-xl py-1.5 px-2 text-sm font-bold text-cyan-400 text-center focus:outline-none focus:border-cyan-500" />
+              <span class="text-[10px] text-slate-500 absolute left-1.5 top-1/2 -translate-y-1/2 pointer-events-none">ק"ג</span>
+            </div>
+            <button onclick="toggleActiveSetDone(${iIdx}, ${sIdx})" class="w-10 h-9 rounded-xl flex items-center justify-center transition active:scale-90 ${s.done ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}" aria-label="סמן סט כבוצע">
+              <i data-lucide="check" class="w-5 h-5 stroke-[2.5]"></i>
+            </button>
+          </div>
+        `).join('');
+
+        return `
+          <div class="bg-slate-900 border border-slate-800 rounded-3xl p-3.5 mb-3 fade-in">
+            <div class="flex items-center gap-3 mb-3">
+              ${item.photo ? `<img src="${item.photo}" class="w-12 h-12 rounded-xl object-cover border border-slate-700 shrink-0" />` : `<div class="w-12 h-12 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-slate-600 shrink-0"><i data-lucide="dumbbell" class="w-5 h-5"></i></div>`}
+              <div class="min-w-0 flex-1">
+                <h3 class="text-base font-bold text-white truncate">${escapeHtml(item.name)}</h3>
+                <p class="text-[11px] text-slate-400">${item.sets.filter(x => x.done).length}/${item.sets.length} סטים בוצעו</p>
+              </div>
+            </div>
+            <div class="space-y-2">${setsRows}</div>
+          </div>
+        `;
+      }).join('');
+
+      const actions = `
+        <div class="mt-5 space-y-2.5">
+          <button onclick="finishWorkout()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 font-black text-base shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 active:scale-[0.98] transition">
+            <i data-lucide="cloud-upload" class="w-5 h-5"></i> סיים ושמור אימון בענן
+          </button>
+          <button onclick="confirmCancelWorkout()" class="w-full py-3 rounded-2xl bg-slate-900 border border-slate-800 text-rose-400 text-sm font-bold">
+            בטל אימון פעיל
+          </button>
+        </div>
+      `;
+
+      return headerCard + itemsHtml + actions;
+    }
+
+    function updateActiveSet(itemIdx, setIdx, field, val) {
+      if (!state.activeWorkout) return;
+      state.activeWorkout.items[itemIdx].sets[setIdx][field] = Number(val) || 0;
+    }
+
+    function toggleActiveSetDone(itemIdx, setIdx) {
+      if (!state.activeWorkout) return;
+      const set = state.activeWorkout.items[itemIdx].sets[setIdx];
+      set.done = !set.done;
+      if (set.done) startRestTimer(90);
+      render();
+    }
+
+    function confirmCancelWorkout() {
+      showConfirmModal({
+        title: 'ביטול אימון פעיל',
+        message: 'האם לבטל את האימון הנוכחי? הנתונים שסומנו לא יישמרו בענן.',
+        confirmText: 'בטל אימון',
+        onConfirm: () => {
+          stopRestTimer();
+          state.activeWorkout = null;
+          showToast('האימון בוטל', 'info');
+          switchTab('plan');
+        }
+      });
+    }
+
+    async function finishWorkout() {
+      const aw = state.activeWorkout;
+      if (!aw) return;
+      const finishedAt = new Date().toISOString();
+      const durationMin = Math.max(1, Math.round((new Date(finishedAt) - new Date(aw.startedAt)) / 60000));
+
+      const entry = {
+        id: uid('wrk'),
+        userId: aw.userId,
+        date: finishedAt,
+        durationMin,
+        items: aw.items.map(it => ({
+          machineId: it.machineId,
+          name: it.name,
+          photo: it.photo,
+          sets: it.sets.map(s => ({ reps: s.reps, weight: s.weight, done: s.done }))
+        }))
+      };
+
+      entry.totalVolume = calcVolume(entry.items);
+      entry.completedSets = entry.items.reduce((a, it) => a + it.sets.filter(s => s.done).length, 0);
+
+      const ok = await saveHistoryEntryToCloud(entry);
+      if (ok) {
+        state.activeWorkout = null;
+        stopRestTimer();
+        showToast('האימון נשמר וסונכרן בענן! כל הכבוד 🎉');
+        switchTab('history');
+      }
+    }
+
+    // =========================================================================
+    // 10. TAB 3: History (היסטוריה)
+    // =========================================================================
+    function renderHistoryTab() {
+      const user = getActiveUser();
+      if (!user) return '';
+      const list = (state.history || []).filter(h => h.userId === user.id);
+
+      if (!list.length) {
+        return `
+          <div class="border-2 border-dashed border-slate-800 rounded-3xl p-8 text-center mt-4 fade-in">
+            <div class="w-14 h-14 rounded-2xl bg-slate-900 border border-slate-800 text-cyan-400 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="history" class="w-7 h-7"></i>
+            </div>
+            <h3 class="text-base font-bold text-white">אין עדיין היסטוריית אימונים</h3>
+            <p class="text-xs text-slate-400 mt-1">בסיום כל אימון הוא יישמר בענן ויופיע כאן בכל המכשירים.</p>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="mb-3 flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-300">אימונים קודמים של ${escapeHtml(user.name)} (${list.length})</h2>
+        </div>
+        <div class="space-y-3">
+          ${list.map(entry => `
+            <button onclick="openHistoryDetailModal('${entry.id}')" class="w-full text-right bg-slate-900 hover:bg-slate-800/80 border border-slate-800 rounded-3xl p-4 transition active:scale-[0.99] fade-in">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <p class="text-sm font-extrabold text-white">${formatDateHe(entry.date)}</p>
+                  <p class="text-xs text-slate-400 mt-0.5 flex items-center gap-1.5">
+                    <i data-lucide="clock" class="w-3.5 h-3.5"></i> שעה ${formatTimeHe(entry.date)} • ${entry.durationMin || 1} דק׳
+                  </p>
+                </div>
+                <span class="px-2.5 py-1 rounded-xl bg-emerald-500/10 text-emerald-400 text-xs font-extrabold border border-emerald-500/20">
+                  ${(entry.items || []).length} מכשירים
+                </span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-slate-800/80">
+                <div class="bg-slate-950/60 rounded-xl p-2 text-center">
+                  <p class="text-[10px] text-slate-400">סטים שבוצעו</p>
+                  <p class="text-sm font-black text-white">${entry.completedSets ?? (entry.items || []).reduce((a,it)=>a+(it.sets||[]).length,0)}</p>
+                </div>
+                <div class="bg-slate-950/60 rounded-xl p-2 text-center">
+                  <p class="text-[10px] text-slate-400">נפח כולל (ק"ג)</p>
+                  <p class="text-sm font-black text-cyan-400">${(entry.totalVolume ?? calcVolume(entry.items)).toLocaleString('he-IL')}</p>
+                </div>
+              </div>
+            </button>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function openHistoryDetailModal(entryId) {
+      const entry = state.history.find(h => h.id === entryId);
+      if (!entry) return;
+
+      const itemsHtml = (entry.items || []).map(it => `
+        <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3">
+          <div class="flex items-center gap-2.5 mb-2">
+            ${it.photo ? `<img src="${it.photo}" class="w-10 h-10 rounded-xl object-cover border border-slate-700" />` : `<div class="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center text-slate-500"><i data-lucide="dumbbell" class="w-4 h-4"></i></div>`}
+            <h4 class="text-sm font-bold text-white">${escapeHtml(it.name)}</h4>
+          </div>
+          <div class="space-y-1">
+            ${(it.sets || []).map((s, idx) => `
+              <div class="flex items-center justify-between text-xs px-2 py-1 rounded-lg ${s.done !== false ? 'bg-slate-900 text-slate-200' : 'bg-slate-900/40 text-slate-500 line-through'}">
+                <span>סט ${idx + 1}</span>
+                <span class="font-bold">${s.reps} חזרות</span>
+                <span class="font-bold text-cyan-400">${s.weight} ק"ג</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      showModal(`
+        <div class="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-t-3xl sm:rounded-3xl p-5 max-h-[88vh] overflow-y-auto slide-up">
+          <div class="flex items-start justify-between mb-4">
+            <div>
+              <h3 class="text-lg font-extrabold text-white">${formatDateHe(entry.date)}</h3>
+              <p class="text-xs text-slate-400">שעה ${formatTimeHe(entry.date)} • משך: ${entry.durationMin || 1} דק׳</p>
+            </div>
+            <button onclick="closeModal()" class="p-2 rounded-xl bg-slate-800 text-slate-300"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <div class="space-y-2.5">${itemsHtml}</div>
+          <button onclick="confirmDeleteHistory('${entry.id}')" class="w-full mt-5 py-3 rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 text-sm font-bold flex items-center justify-center gap-2">
+            <i data-lucide="trash-2" class="w-4 h-4"></i> מחק רשומת אימון זו מהענן
+          </button>
+        </div>
+      `);
+    }
+
+    function confirmDeleteHistory(entryId) {
+      closeModal();
+      showConfirmModal({
+        title: 'מחיקת אימון מההיסטוריה',
+        message: 'האם למחוק לצמיתות את האימון הזה מהענן עבור כל המכשירים?',
+        confirmText: 'מחק',
+        onConfirm: async () => {
+          const ok = await deleteHistoryEntryFromCloud(entryId);
+          if (ok) showToast('האימון נמחק מההיסטוריה בענן');
+        }
+      });
+    }
+
+    // =========================================================================
+    // 11. TAB 4: Users, Cloud Sync & Google Drive JSON Backup
+    // =========================================================================
+    function renderUsersTab() {
+      const activeId = state.activeUserId;
+
+      const usersHtml = state.users.map(u => {
+        const isCurrent = u.id === activeId;
+        const histCount = state.history.filter(h => h.userId === u.id).length;
+        return `
+          <div class="bg-slate-900 border ${isCurrent ? 'border-emerald-500/60 bg-emerald-950/15' : 'border-slate-800'} rounded-3xl p-3.5 flex items-center justify-between gap-3 fade-in">
+            <button onclick="selectActiveUser('${u.id}')" class="flex items-center gap-3 flex-1 min-w-0 text-right">
+              <div class="w-11 h-11 rounded-2xl flex items-center justify-center text-lg font-black text-white shrink-0" style="background-color:${u.color || '#6366f1'}">
+                ${escapeHtml((u.name || '?').charAt(0))}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <p class="text-sm font-bold text-white truncate">${escapeHtml(u.name)}</p>
+                  ${isCurrent ? `<span class="text-[10px] font-bold text-emerald-400 bg-emerald-500/15 px-2 py-0.5 rounded-full">פעיל</span>` : ''}
+                </div>
+                <p class="text-[11px] text-slate-400 truncate">${u.email ? escapeHtml(u.email) + ' • ' : ''}${(u.machines || []).length} מכשירים • ${histCount} אימונים</p>
+                ${u.goal ? `<p class="text-[11px] text-emerald-400/90 truncate mt-0.5">${escapeHtml(u.goal)}</p>` : ''}
+              </div>
+            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="openUserModal('${u.id}')" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition" aria-label="ערוך משתמש">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
+              ${state.users.length > 1 ? `
+                <button onclick="confirmDeleteUser('${u.id}')" class="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 transition" aria-label="מחק משתמש">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const badgeColor = state.cloudStatus === 'connected'
+        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+        : state.cloudStatus === 'error'
+          ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+          : 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+
+      const badgeLabel = state.cloudStatus === 'connected'
+        ? 'מסונכרן'
+        : state.cloudStatus === 'error'
+          ? 'שגיאה'
+          : 'מתחבר...';
+
+      return `
+        <!-- Cloud Sync Status Card -->
+        <div class="bg-gradient-to-br from-cyan-950/50 to-slate-900 border border-cyan-500/30 rounded-3xl p-4 mb-5 fade-in">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+              <i data-lucide="cloud" class="w-4 h-4 text-cyan-400"></i> סנכרון ענן משותף (Firestore)
+            </h3>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${badgeColor}">${badgeLabel}</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed mb-3">
+            האפליקציה מחוברת ישירות לפרויקט <strong>fittracker-ec6ea</strong>. כל מכשיר שפותח את הקישור רואה ומעדכן את אותם משתמשים, מכשירים והיסטוריה בזמן אמת.
+          </p>
+          <button onclick="copyShareLink()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold flex items-center justify-center gap-1.5 border border-slate-700">
+            <i data-lucide="share-2" class="w-3.5 h-3.5 text-emerald-400"></i> העתק קישור לאפליקציה
+          </button>
+        </div>
+
+        <!-- Users List -->
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-slate-300">משתמשים (${state.users.length})</h2>
+          <button onclick="openUserModal()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-extrabold">
+            <i data-lucide="user-plus" class="w-4 h-4"></i> הוסף משתמש
+          </button>
+        </div>
+        <div class="space-y-2.5 mb-6">${usersHtml}</div>
+
+        <!-- Google Drive / JSON Backup Section -->
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="hard-drive" class="w-4 h-4 text-emerald-400"></i> גיבוי קובץ JSON (לשמירה ב-Google Drive)
+          </h3>
+          <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
+            הנתונים שלך כבר מסונכרנים בזמן אמת בענן של האפליקציה. בנוסף, תוכל לייצא קובץ גיבוי מלא (JSON) כדי לשמור אותו בתיקיית Google Drive שלך או לשחזר ממנו בכל עת.
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-3">
+            <button onclick="exportBackup()" class="py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 border border-slate-700">
+              <i data-lucide="download" class="w-4 h-4 text-emerald-400"></i> ייצוא גיבוי JSON
+            </button>
+            <label class="cursor-pointer py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 border border-slate-700">
+              <i data-lucide="upload" class="w-4 h-4 text-cyan-400"></i> ייבוא מגיבוי JSON
+              <input type="file" accept=".json" class="hidden" onchange="importBackup(event)" />
+            </label>
+          </div>
+        </div>
+      `;
+    }
+
+    function copyShareLink() {
+      copyTextToClipboard(window.location.href, 'הקישור לאפליקציה הועתק ללוח');
+    }
+
+    function openUserSwitcherModal() {
+      const items = state.users.map(u => `
+        <button onclick="selectActiveUser('${u.id}'); closeModal();" class="w-full flex items-center justify-between p-3 rounded-2xl border ${u.id === state.activeUserId ? 'bg-emerald-500/10 border-emerald-500/40' : 'bg-slate-950/60 border-slate-800'} transition">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold" style="background-color:${u.color || '#6366f1'}">${escapeHtml(u.name.charAt(0))}</div>
+            <div class="text-right">
+              <p class="text-sm font-bold text-white">${escapeHtml(u.name)}</p>
+              <p class="text-[11px] text-slate-400">${(u.machines || []).length} מכשירים</p>
+            </div>
+          </div>
+          ${u.id === state.activeUserId ? `<i data-lucide="check" class="w-5 h-5 text-emerald-400"></i>` : ''}
+        </button>
+      `).join('');
+
+      showModal(`
+        <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-t-3xl sm:rounded-3xl p-5 slide-up">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-extrabold text-white">החלף משתמש פעיל</h3>
+            <button onclick="closeModal()" class="p-1.5 rounded-xl bg-slate-800 text-slate-300"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <div class="space-y-2 max-h-64 overflow-y-auto">${items || '<p class="text-xs text-slate-400 text-center py-4">אין משתמשים</p>'}</div>
+          <button onclick="closeModal(); openUserModal();" class="w-full mt-3 py-3 rounded-2xl bg-emerald-500 text-slate-950 text-sm font-black flex items-center justify-center gap-1.5">
+            <i data-lucide="user-plus" class="w-4 h-4"></i> הוסף משתמש חדש
+          </button>
+        </div>
+      `);
+    }
+
+    let selectedUserColor = AVATAR_COLORS[0];
+
+    function openUserModal(userId = null) {
+      const existing = userId ? state.users.find(u => u.id === userId) : null;
+      selectedUserColor = existing?.color || AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)];
+      const swatches = AVATAR_COLORS.map(c => `
+        <button type="button" onclick="pickUserColor('${c}')" data-color="${c}" class="color-swatch w-8 h-8 rounded-full transition border-2 ${c === selectedUserColor ? 'border-white scale-110' : 'border-transparent'}" style="background-color:${c}"></button>
+      `).join('');
+
+      showModal(`
+        <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto slide-up">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-extrabold text-white">${existing ? 'עריכת פרטי משתמש' : 'הוספת משתמש חדש'}</h3>
+            <button onclick="closeModal()" class="p-1.5 rounded-xl bg-slate-800 text-slate-300"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1.5">שם המשתמש *</label>
+              <input id="u-name" type="text" value="${escapeHtml(existing?.name || '')}" placeholder="למשל: דני, נועה..." class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1.5">אימייל / מזהה לשיוך (אופציונלי)</label>
+              <input id="u-email" type="email" value="${escapeHtml(existing?.email || '')}" placeholder="example@gmail.com" class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1.5">מטרת אימון / הערות (אופציונלי)</label>
+              <input id="u-goal" type="text" value="${escapeHtml(existing?.goal || '')}" placeholder="למשל: חיטוב, עלייה במסת שריר, 75 ק״ג..." class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-2">בחר צבע מזהה</label>
+              <div class="flex items-center justify-between">${swatches}</div>
+            </div>
+            <button onclick="saveUserModal('${existing ? existing.id : ''}')" class="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm transition active:scale-[0.98]">
+              ${existing ? 'שמור שינויים בענן' : 'צור משתמש וסנכרן בענן'}
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    function pickUserColor(color) {
+      selectedUserColor = color;
+      document.querySelectorAll('.color-swatch').forEach(el => {
+        const active = el.dataset.color === color;
+        el.classList.toggle('border-white', active);
+        el.classList.toggle('scale-110', active);
+        el.classList.toggle('border-transparent', !active);
+      });
+    }
+
+    async function saveUserModal(existingId = '') {
+      const name = document.getElementById('u-name').value.trim();
+      const email = document.getElementById('u-email').value.trim();
+      const goal = document.getElementById('u-goal').value.trim();
+      if (!name) {
+        showToast('אנא הזן שם משתמש', 'error');
+        return;
+      }
+
+      if (existingId) {
+        const existing = state.users.find(u => u.id === existingId);
+        if (!existing) return;
+        const updatedUser = {
+          ...existing,
+          name,
+          email,
+          goal,
+          color: selectedUserColor
+        };
+        const ok = await saveUserToCloud(updatedUser);
+        if (ok) {
+          closeModal();
+          showToast(`פרטי המשתמש "${name}" עודכנו וסונכרנו בענן`);
+        }
+        return;
+      }
+
+      const newUser = {
+        id: uid('usr'),
+        name,
+        email,
+        goal,
+        color: selectedUserColor,
+        createdAt: new Date().toISOString(),
+        machines: []
+      };
+      const ok = await saveUserToCloud(newUser);
+      if (ok) {
+        state.activeUserId = newUser.id;
+        closeModal();
+        showToast(`המשתמש "${name}" נוסף לענן`);
+        switchTab('plan');
+      }
+    }
+
+    function selectActiveUser(userId) {
+      state.activeUserId = userId;
+      render();
+      const u = getActiveUser();
+      if (u) showToast(`עברת למשתמש: ${u.name}`, 'info');
+    }
+
+    function confirmDeleteUser(userId) {
+      const u = state.users.find(x => x.id === userId);
+      if (!u) return;
+      showConfirmModal({
+        title: 'מחיקת משתמש מהענן',
+        message: `האם למחוק את המשתמש "${u.name}" יחד עם כל התוכנית וההיסטוריה שלו עבור כל המכשירים?`,
+        confirmText: 'מחק משתמש',
+        onConfirm: async () => {
+          const ok = await deleteUserFromCloud(userId);
+          if (ok) {
+            if (state.activeWorkout?.userId === userId) state.activeWorkout = null;
+            showToast('המשתמש הוסר מהענן בהצלחה');
+          }
+        }
+      });
+    }
+
+    function exportBackup() {
+      try {
+        const exportObj = {
+          exportedAt: new Date().toISOString(),
+          users: state.users,
+          history: state.history
+        };
+        const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `fittrack-backup-${new Date().toISOString().slice(0,10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('קובץ הגיבוי הורד – שמור אותו ב-Google Drive');
+      } catch (e) {
+        showToast('שגיאה בייצוא הגיבוי', 'error');
+      }
+    }
+
+    function importBackup(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || !Array.isArray(parsed.users)) throw new Error('Invalid');
+          setCloudStatus('syncing', 'מייבא...');
+          for (const u of parsed.users) {
+            await saveUserToCloud(u);
+          }
+          if (Array.isArray(parsed.history)) {
+            for (const h of parsed.history) {
+              await saveHistoryEntryToCloud(h);
+            }
+          }
+          setCloudStatus('connected');
+          showToast('הגיבוי שוחזר וסונכרן לענן בהצלחה!');
+        } catch (err) {
+          setCloudStatus('error');
+          showToast('קובץ הגיבוי אינו תקין', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Expose functions to global scope for inline HTML handlers
+    Object.assign(window, {
+      switchTab,
+      openUserSwitcherModal,
+      openUserModal,
+      pickUserColor,
+      saveUserModal,
+      selectActiveUser,
+      confirmDeleteUser,
+      openMachineModal,
+      saveMachineModal,
+      confirmDeleteMachine,
+      handleMachinePhotoInput,
+      renderModalPhotoPreview,
+      adjustModalSets,
+      applyFirstSetToAll,
+      openPhotoPreview,
+      startWorkout,
+      updateActiveSet,
+      toggleActiveSetDone,
+      finishWorkout,
+      confirmCancelWorkout,
+      openHistoryDetailModal,
+      confirmDeleteHistory,
+      startRestTimer,
+      toggleRestTimerPause,
+      resetRestTimer,
+      stopRestTimer,
+      copyShareLink,
+      exportBackup,
+      importBackup,
+      closeModal
+    });
+
+    // =========================================================================
+    // 12. Bootstrap
+    // =========================================================================
+    render();
+    initFirebaseAndSync();
+  </script>
+</body>
+</html>
